@@ -1067,6 +1067,110 @@ body:has(#scoreModal.open) .overlay{z-index:150}.score-edit-on .score-staff svg 
 #scoreModal .score-top-status{display:flex;flex-wrap:wrap;gap:7px 13px;font-size:11px;color:#c9d6e9;margin-top:9px}
 #scoreModal .score-controls{max-width:1050px;margin:0 auto 10px;box-sizing:border-box}
 @media(max-width:650px){#scoreModal .score-project-panel{padding:8px 6px}#scoreModal .score-project-fields{grid-template-columns:minmax(0,1fr)}#scoreModal .score-project-actions>button{flex:1 1 140px}#scoreModal .score-global-drum{flex:1 1 100%}#scoreModal .score-global-drum button{font-size:11px;padding:7px}#scoreModal .score-top-status{font-size:10px}}
+
+/* Posição horizontal fiel à edição: escala o deslocamento, não centraliza a letra. */
+@media screen and (max-width:650px){
+ .score-measure-main{container-type:inline-size}
+ .score-measure-main .score-lyrics{
+   left:clamp(18%, calc(50% + var(--lyrics-relative-x,0cqw)), 82%)!important;
+   transform:translateX(-50%)!important;
+   text-align:center;
+   max-width:96%!important;
+ }
+}
+
+/* No celular, reduz fonte e deslocamento na mesma proporção da pauta.
+   O tamanho original salvo no projeto não é modificado. */
+@media screen and (max-width:650px){
+ .score-measure-main .score-lyrics{
+   font-size:var(--lyrics-scaled-size,9px)!important;
+   left:clamp(18%, calc(50% + var(--lyrics-relative-x,0cqw)), 82%)!important;
+   white-space:pre!important;
+   overflow-wrap:normal!important;
+   word-break:normal!important;
+   min-width:0!important;
+   max-width:none!important;
+   padding:1px 2px!important;
+   line-height:1.2!important;
+ }
+}
+
+/* A geometria horizontal da letra usa o COMPASSO INTEIRO como referência.
+   No PC, há uma coluna lateral de 190px. Ela também entra no cálculo móvel. */
+@media screen and (max-width:650px){
+  #scoreModal .score-measure-main .score-lyrics,
+  .score-measure-main .score-lyrics{
+    left:var(--lyrics-mobile-position,59.6%)!important;
+    transform:translateX(-50%)!important;
+    font-size:var(--lyrics-scaled-size,9px)!important;
+    white-space:pre!important;
+    overflow-wrap:normal!important;
+    word-break:normal!important;
+    max-width:none!important;
+    min-width:0!important;
+    padding:1px 2px!important;
+    text-align:center!important;
+  }
+}
+
+/* CELULAR: preservar a coluna vazia à esquerda do PENTAGRAMA, como no PC. */
+@media screen and (max-width:650px){
+ #scoreModal .score-measure-layout,
+ .score-measure-layout{
+   display:grid!important;
+   grid-template-columns:20% minmax(0,1fr)!important;
+   flex-direction:unset!important;
+   gap:0!important;
+   align-items:start!important;
+ }
+ #scoreModal .score-measure-sidebar,.score-measure-sidebar{
+   grid-column:1!important;
+   grid-row:1!important;
+   width:100%!important;
+   max-width:100%!important;
+ }
+ #scoreModal .score-measure-main,.score-measure-main{
+   grid-column:2!important;
+   grid-row:1!important;
+   width:100%!important;
+   max-width:100%!important;
+   min-width:0!important;
+   padding-top:53px!important;
+   container-type:inline-size;
+ }
+ #scoreModal .score-measure-main .score-lyrics,
+ .score-measure-main .score-lyrics{
+   left:calc(50% + var(--lyrics-relative-x,0cqw))!important;
+   font-size:var(--lyrics-scaled-size,9px)!important;
+   transform:translateX(-50%)!important;
+   white-space:pre!important;
+   max-width:none!important;
+   overflow-wrap:normal!important;
+   word-break:normal!important;
+ }
+ #scoreModal .score-measure-main .score-staff,
+ .score-measure-main .score-staff{margin-top:0!important}
+}
+
+/* Celular: identificação da parte (V1, RF etc.) na mesma linha do compasso,
+   sem ocupar a coluna estreita reservada à esquerda do pentagrama. */
+@media screen and (max-width:650px){
+ #scoreModal .score-measure{position:relative!important}
+ #scoreModal .score-measure-sidebar .score-measure-head .score-part-label{
+   position:absolute!important;top:7px!important;left:44%!important;
+   margin:0!important;max-width:50%!important;width:auto!important;
+   padding:2px 7px!important;font-size:11px!important;
+   white-space:nowrap!important;z-index:4!important;
+ }
+ #scoreModal .score-measure-sidebar .score-measure-head strong{
+   width:auto!important;max-width:100%!important;font-size:10px!important;
+ }
+}
+
+#scoreFloatingControls{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:120;display:none;align-items:center;gap:8px;background:#14243aee;padding:9px 12px;border:1px solid #5c7899;border-radius:13px;box-shadow:0 8px 26px #0006;max-width:calc(100vw - 16px)}
+#scoreFloatingControls.visible{display:flex}
+#scoreFloatingControls button{white-space:nowrap;font-size:12px;padding:9px 10px}
+@media(max-width:650px){#scoreFloatingControls{bottom:6px;padding:6px;gap:5px}#scoreFloatingControls button{font-size:10px;padding:8px 7px}}
 </style>
 
 
@@ -1194,6 +1298,7 @@ body:has(#scoreModal.open) .overlay{z-index:150}.score-edit-on .score-staff svg 
 <button class="btn green" id="scoreSaveProject" type="button">💾 Salvar Projeto</button><button class="btn primary" id="scoreSaveDevice" type="button">💾 Salvar no Dispositivo</button>
 </div><span id="scoreSaveStatus" style="display:none" aria-hidden="true"></span>
 </section><div id="scoreContent"></div></div>
+<div id="scoreFloatingControls" aria-label="Controles flutuantes da partitura"><button type="button" class="btn green" id="scoreFloatPlay">▶ Play/Pausa</button><button type="button" class="btn dark" id="scoreFloatStop">■ Stop</button><button type="button" class="btn dark" id="scoreFloatEditor">Modo editor: OFF</button></div>
 <!-- TELA DE LISTA DE DEMOS (15 PROJETOS) -->
 <div class="fullscreen-overlay" id="demoListModal">
 <div class="fs-header">
@@ -1306,6 +1411,8 @@ Cancelar
 <strong>Menor</strong>
 <small>Ex.: Gm</small>
 </button>
+
+<button class="mod-btn" data-mod="7"><strong>Sétima (7)</strong><small>Ex.: G7</small></button>
 
 <button class="mod-btn" data-mod="dim">
 <strong>Diminuto</strong>
@@ -1846,7 +1953,7 @@ function scoreMarkup(project){
   const repeatStart=(project.measures||[]).some((other,j)=>j>=mi&&Number(other.ritornelo)===mi&&other.ritornelo!==null);
   const notationMeasure={...m,_scoreRepeatStart:repeatStart};
   let rows='';for(let v=0;v<(project.isDrumProject?3:1);v++)rows+=svgMeasure(notationMeasure,v,project.isDrumProject);
-  return '<section class="score-measure" data-score-mi="'+mi+'"><div class="score-measure-layout"><aside class="score-measure-sidebar"><div class="score-measure-head"><strong data-score-action="meter">Compasso '+(mi+1)+' · '+esc(m.meter||'4/4')+'</strong><span class="score-part-label" data-score-action="annotation">'+esc(m.textAnnotation||'')+'</span><button type="button" class="score-edit-control score-part-choice-btn" data-score-action="annotation" title="Escolher parte da música deste compasso">🎼 Parte da música</button><button type="button" class="score-edit-control" data-score-action="ritornelo" title="Configurar ritornelo">↩ Ritornelo</button><button type="button" class="score-edit-control" data-score-action="duplicate">⧉ Duplicar</button><button type="button" class="score-edit-control" data-score-action="lyrics">✎ Letra</button></div></aside><div class="score-measure-main">'+rows+'<div class="score-lyrics" style="--lyrics-x:'+(Number(m.scoreLyricsX)||0)+'px;left:calc(50% + '+(Number(m.scoreLyricsX)||0)+'px);top:calc(10px + '+(Number(m.scoreLyricsY)||0)+'px);font-size:'+(Math.max(10,Math.min(48,Number(m.scoreLyricsSize)||14)))+'px">'+esc(m.scoreLyrics||'')+'<span class="score-lyrics-size-badge">'+(Math.max(10,Math.min(48,Number(m.scoreLyricsSize)||14)))+' px</span><span class="score-lyrics-resize" title="Arraste para alterar o tamanho da letra" aria-label="Redimensionar letra"></span></div></div></div></section>';
+  return '<section class="score-measure" data-score-mi="'+mi+'"><div class="score-measure-layout"><aside class="score-measure-sidebar"><div class="score-measure-head"><strong data-score-action="meter">Compasso '+(mi+1)+' · '+esc(m.meter||'4/4')+'</strong><span class="score-part-label" data-score-action="annotation">'+esc(m.textAnnotation||'')+'</span><button type="button" class="score-edit-control score-part-choice-btn" data-score-action="annotation" title="Escolher parte da música deste compasso">🎼 Parte da música</button><button type="button" class="score-edit-control" data-score-action="ritornelo" title="Configurar ritornelo">↩ Ritornelo</button><button type="button" class="score-edit-control" data-score-action="duplicate">⧉ Duplicar</button><button type="button" class="score-edit-control" data-score-action="lyrics">✎ Letra</button></div></aside><div class="score-measure-main">'+rows+'<div class="score-lyrics" style="--lyrics-x:'+(Number(m.scoreLyricsX)||0)+'px;--lyrics-relative-x:'+(100*(Number(m.scoreLyricsX)||0)/(Number(m.scoreLyricsBaseWidth)||800))+'cqw;--lyrics-mobile-position:'+(100*(190+(Number(m.scoreLyricsBaseWidth)||800)/2+(Number(m.scoreLyricsX)||0))/(190+(Number(m.scoreLyricsBaseWidth)||800)))+'%;--lyrics-scaled-size:'+(100*(Math.max(10,Math.min(48,Number(m.scoreLyricsSize)||14)))/(Number(m.scoreLyricsBaseWidth)||800))+'cqw;left:calc(50% + '+(Number(m.scoreLyricsX)||0)+'px);top:calc(10px + '+(Number(m.scoreLyricsY)||0)+'px);font-size:'+(Math.max(10,Math.min(48,Number(m.scoreLyricsSize)||14)))+'px">'+esc(m.scoreLyrics||'')+'<span class="score-lyrics-size-badge">'+(Math.max(10,Math.min(48,Number(m.scoreLyricsSize)||14)))+' px</span><span class="score-lyrics-resize" title="Arraste para alterar o tamanho da letra" aria-label="Redimensionar letra"></span></div></div></div></section>';
  }).join('')+'</div>';
 }
 
@@ -2318,7 +2425,7 @@ $("#playAll").addEventListener("click",()=>handlePlayAction("all",0));
 $("#stopAll").addEventListener("click",()=>stopPlaybackCompletely());
 
 function syncControlsUI(){
-if($("#scorePlay")){ $("#scorePlay").textContent=playbackState==="PLAYING"?"⏸ Pausa":"▶ Tocar";$("#scoreMetro").textContent="♩ Metrônomo: "+(metronomeOn?"ON":"OFF");$("#scoreBpm").value=getBpm();$("#scoreVolume").value=$("#volume").value;$("#scoreMetroVolume").value=$("#metroVolume").value;$("#scoreDrumVolume").value=$("#drumVolume").value;for(const [sid,eid] of [["scoreVolume","volume"],["scoreMetroVolume","metroVolume"],["scoreDrumVolume","drumVolume"]]){const out=document.getElementById(sid+"Percent");if(out)out.textContent=Math.round(Number($("#"+eid).value)*100)+"%";}}
+if($("#scorePlay")){ $("#scorePlay").textContent=playbackState==="PLAYING"?"⏸ Play/Pausa":"▶ Play/Pausa";if($("#scoreFloatPlay"))$("#scoreFloatPlay").textContent=$("#scorePlay").textContent;$("#scoreMetro").textContent="♩ Metrônomo: "+(metronomeOn?"ON":"OFF");$("#scoreBpm").value=getBpm();$("#scoreVolume").value=$("#volume").value;$("#scoreMetroVolume").value=$("#metroVolume").value;$("#scoreDrumVolume").value=$("#drumVolume").value;for(const [sid,eid] of [["scoreVolume","volume"],["scoreMetroVolume","metroVolume"],["scoreDrumVolume","drumVolume"]]){const out=document.getElementById(sid+"Percent");if(out)out.textContent=Math.round(Number($("#"+eid).value)*100)+"%";}}
 $("#bpm").value = getBpm();
 $("#fsBpmDisplay").textContent = getBpm()+" BPM";
 if(activeFullscreenProject){
@@ -2541,7 +2648,7 @@ function updateScoreCursor(mi,si){
   el.classList.toggle("score-playing",active);
   el.classList.toggle("score-selected",Number(el.dataset.scoreMi)===scoreStartMeasure);
   el.querySelectorAll("[data-score-slot]").forEach(slot=>slot.classList.toggle("score-current",active&&Number(slot.dataset.scoreSlot)===si));
-  if(active&&si===0)followScoreMeasure(el);
+  if(active&&(si===0||mi!==lastAutoScoreMeasure))followScoreMeasure(el);
  });
 }
 function updateActiveSlotDOM(mi,si){
@@ -2760,12 +2867,20 @@ async function runCountIn(m,runId){
  hideCountIn();return playbackRunId===runId&&playbackState!=='STOPPED';
 }
 
+let playbackStartPending=false;
 async function handlePlayAction(mode,startMi){
+/* Pausa e retomada respondem imediatamente: não aguardam downloads de áudio. */
+if(playbackState==="PLAYING"){playbackState="PAUSED";syncControlsUI();return;}
+if(playbackState==="PAUSED"){resumeScoreFollowAtPlayback();playbackState="PLAYING";if(playbackPromiseResolve){const resolveFn=playbackPromiseResolve;playbackPromiseResolve=null;resolveFn();}syncControlsUI();return;}
+if(playbackStartPending)return;
+playbackStartPending=true;
+try{
 ensureAudio();await audioCtx.resume();
 if(!isCurrentProjectDrum){ try{ await loadGuitarStringE(); }catch(e){} if(targetMeasuresHaveDrumDemo(mode,startMi)) await loadDrumSamples(); }
 else { await loadDrumSamples(); }
-if(playbackState==="PLAYING"){playbackState="PAUSED";syncControlsUI();return;}
-if(playbackState==="PAUSED"){resumeScoreFollowAtPlayback();playbackState="PLAYING";if(playbackPromiseResolve){const resolveFn=playbackPromiseResolve;playbackPromiseResolve=null;resolveFn();}syncControlsUI();return;}
+}finally{playbackStartPending=false;}
+if(playbackState!=="STOPPED")return;
+scoreManualUntil=0;lastAutoScoreMeasure=-1;
 playbackRunId++;const currentRun=playbackRunId;playbackState="PLAYING";playbackMode=mode;syncControlsUI();
 const targetMeasures=activeFullscreenProject?activeFullscreenProject.measures:measures;ritorneloCounters={};
 const countMeasure=targetMeasures[Math.max(0,Math.min(startMi,targetMeasures.length-1))];
@@ -3183,6 +3298,110 @@ body{padding:18px 12px 40px}.wrap{width:min(980px,100%);margin:0 auto}.top{text-
  .score-staff svg{display:block;flex:1 1 0;min-width:0!important;max-width:100%!important;width:100%!important;height:auto!important;max-height:none!important;overflow:hidden}
  .score-lyrics{left:clamp(6px,calc(50% + var(--lyrics-x,0px)),calc(100% - 6px))!important;max-width:calc(100% - 12px)!important;overflow-wrap:anywhere;white-space:pre-wrap;transform:translateX(-50%)}
 }
+
+/* Posição horizontal fiel à edição: escala o deslocamento, não centraliza a letra. */
+@media screen and (max-width:650px){
+ .score-measure-main{container-type:inline-size}
+ .score-measure-main .score-lyrics{
+   left:clamp(18%, calc(50% + var(--lyrics-relative-x,0cqw)), 82%)!important;
+   transform:translateX(-50%)!important;
+   text-align:center;
+   max-width:96%!important;
+ }
+}
+
+/* No celular, reduz fonte e deslocamento na mesma proporção da pauta.
+   O tamanho original salvo no projeto não é modificado. */
+@media screen and (max-width:650px){
+ .score-measure-main .score-lyrics{
+   font-size:var(--lyrics-scaled-size,9px)!important;
+   left:clamp(18%, calc(50% + var(--lyrics-relative-x,0cqw)), 82%)!important;
+   white-space:pre!important;
+   overflow-wrap:normal!important;
+   word-break:normal!important;
+   min-width:0!important;
+   max-width:none!important;
+   padding:1px 2px!important;
+   line-height:1.2!important;
+ }
+}
+
+/* A geometria horizontal da letra usa o COMPASSO INTEIRO como referência.
+   No PC, há uma coluna lateral de 190px. Ela também entra no cálculo móvel. */
+@media screen and (max-width:650px){
+  #scoreModal .score-measure-main .score-lyrics,
+  .score-measure-main .score-lyrics{
+    left:var(--lyrics-mobile-position,59.6%)!important;
+    transform:translateX(-50%)!important;
+    font-size:var(--lyrics-scaled-size,9px)!important;
+    white-space:pre!important;
+    overflow-wrap:normal!important;
+    word-break:normal!important;
+    max-width:none!important;
+    min-width:0!important;
+    padding:1px 2px!important;
+    text-align:center!important;
+  }
+}
+
+/* CELULAR: preservar a coluna vazia à esquerda do PENTAGRAMA, como no PC. */
+@media screen and (max-width:650px){
+ #scoreModal .score-measure-layout,
+ .score-measure-layout{
+   display:grid!important;
+   grid-template-columns:20% minmax(0,1fr)!important;
+   flex-direction:unset!important;
+   gap:0!important;
+   align-items:start!important;
+ }
+ #scoreModal .score-measure-sidebar,.score-measure-sidebar{
+   grid-column:1!important;
+   grid-row:1!important;
+   width:100%!important;
+   max-width:100%!important;
+ }
+ #scoreModal .score-measure-main,.score-measure-main{
+   grid-column:2!important;
+   grid-row:1!important;
+   width:100%!important;
+   max-width:100%!important;
+   min-width:0!important;
+   padding-top:53px!important;
+   container-type:inline-size;
+ }
+ #scoreModal .score-measure-main .score-lyrics,
+ .score-measure-main .score-lyrics{
+   left:calc(50% + var(--lyrics-relative-x,0cqw))!important;
+   font-size:var(--lyrics-scaled-size,9px)!important;
+   transform:translateX(-50%)!important;
+   white-space:pre!important;
+   max-width:none!important;
+   overflow-wrap:normal!important;
+   word-break:normal!important;
+ }
+ #scoreModal .score-measure-main .score-staff,
+ .score-measure-main .score-staff{margin-top:0!important}
+}
+
+/* Celular: identificação da parte (V1, RF etc.) na mesma linha do compasso,
+   sem ocupar a coluna estreita reservada à esquerda do pentagrama. */
+@media screen and (max-width:650px){
+ #scoreModal .score-measure{position:relative!important}
+ #scoreModal .score-measure-sidebar .score-measure-head .score-part-label{
+   position:absolute!important;top:7px!important;left:44%!important;
+   margin:0!important;max-width:50%!important;width:auto!important;
+   padding:2px 7px!important;font-size:11px!important;
+   white-space:nowrap!important;z-index:4!important;
+ }
+ #scoreModal .score-measure-sidebar .score-measure-head strong{
+   width:auto!important;max-width:100%!important;font-size:10px!important;
+ }
+}
+
+#scoreFloatingControls{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:120;display:none;align-items:center;gap:8px;background:#14243aee;padding:9px 12px;border:1px solid #5c7899;border-radius:13px;box-shadow:0 8px 26px #0006;max-width:calc(100vw - 16px)}
+#scoreFloatingControls.visible{display:flex}
+#scoreFloatingControls button{white-space:nowrap;font-size:12px;padding:9px 10px}
+@media(max-width:650px){#scoreFloatingControls{bottom:6px;padding:6px;gap:5px}#scoreFloatingControls button{font-size:10px;padding:8px 7px}}
 </style>
 </head>
 <body>
@@ -3280,7 +3499,7 @@ function scoreMarkup(project){
   const repeatStart=(project.measures||[]).some((other,j)=>j>=mi&&Number(other.ritornelo)===mi&&other.ritornelo!==null);
   const notationMeasure={...m,_scoreRepeatStart:repeatStart};
   let rows='';for(let v=0;v<(project.isDrumProject?3:1);v++)rows+=svgMeasure(notationMeasure,v,project.isDrumProject);
-  return '<section class="score-measure" data-score-mi="'+mi+'"><div class="score-measure-layout"><aside class="score-measure-sidebar"><div class="score-measure-head"><strong data-score-action="meter">Compasso '+(mi+1)+' · '+esc(m.meter||'4/4')+'</strong><span class="score-part-label" data-score-action="annotation">'+esc(m.textAnnotation||'')+'</span><button type="button" class="score-edit-control score-part-choice-btn" data-score-action="annotation" title="Escolher parte da música deste compasso">🎼 Parte da música</button><button type="button" class="score-edit-control" data-score-action="ritornelo" title="Configurar ritornelo">↩ Ritornelo</button><button type="button" class="score-edit-control" data-score-action="duplicate">⧉ Duplicar</button><button type="button" class="score-edit-control" data-score-action="lyrics">✎ Letra</button></div></aside><div class="score-measure-main">'+rows+'<div class="score-lyrics" style="--lyrics-x:'+(Number(m.scoreLyricsX)||0)+'px;left:calc(50% + '+(Number(m.scoreLyricsX)||0)+'px);top:calc(10px + '+(Number(m.scoreLyricsY)||0)+'px);font-size:'+(Math.max(10,Math.min(48,Number(m.scoreLyricsSize)||14)))+'px">'+esc(m.scoreLyrics||'')+'<span class="score-lyrics-size-badge">'+(Math.max(10,Math.min(48,Number(m.scoreLyricsSize)||14)))+' px</span><span class="score-lyrics-resize" title="Arraste para alterar o tamanho da letra" aria-label="Redimensionar letra"></span></div></div></div></section>';
+  return '<section class="score-measure" data-score-mi="'+mi+'"><div class="score-measure-layout"><aside class="score-measure-sidebar"><div class="score-measure-head"><strong data-score-action="meter">Compasso '+(mi+1)+' · '+esc(m.meter||'4/4')+'</strong><span class="score-part-label" data-score-action="annotation">'+esc(m.textAnnotation||'')+'</span><button type="button" class="score-edit-control score-part-choice-btn" data-score-action="annotation" title="Escolher parte da música deste compasso">🎼 Parte da música</button><button type="button" class="score-edit-control" data-score-action="ritornelo" title="Configurar ritornelo">↩ Ritornelo</button><button type="button" class="score-edit-control" data-score-action="duplicate">⧉ Duplicar</button><button type="button" class="score-edit-control" data-score-action="lyrics">✎ Letra</button></div></aside><div class="score-measure-main">'+rows+'<div class="score-lyrics" style="--lyrics-x:'+(Number(m.scoreLyricsX)||0)+'px;--lyrics-relative-x:'+(100*(Number(m.scoreLyricsX)||0)/(Number(m.scoreLyricsBaseWidth)||800))+'cqw;--lyrics-mobile-position:'+(100*(190+(Number(m.scoreLyricsBaseWidth)||800)/2+(Number(m.scoreLyricsX)||0))/(190+(Number(m.scoreLyricsBaseWidth)||800)))+'%;--lyrics-scaled-size:'+(100*(Math.max(10,Math.min(48,Number(m.scoreLyricsSize)||14)))/(Number(m.scoreLyricsBaseWidth)||800))+'cqw;left:calc(50% + '+(Number(m.scoreLyricsX)||0)+'px);top:calc(10px + '+(Number(m.scoreLyricsY)||0)+'px);font-size:'+(Math.max(10,Math.min(48,Number(m.scoreLyricsSize)||14)))+'px">'+esc(m.scoreLyrics||'')+'<span class="score-lyrics-size-badge">'+(Math.max(10,Math.min(48,Number(m.scoreLyricsSize)||14)))+' px</span><span class="score-lyrics-resize" title="Arraste para alterar o tamanho da letra" aria-label="Redimensionar letra"></span></div></div></div></section>';
  }).join('')+'</div>';
 }
 
@@ -3475,16 +3694,16 @@ function refreshScoreAfterEdit(){
 }
 function resetScoreEditor(){
  scoreEditorEnabled=false;scoreKeySelection=null;scoreBassPending=false;
- $("#scoreEditToggle").textContent="Modo editor desligado";
+ $("#scoreEditToggle").textContent="Modo editor desligado";if($("#scoreFloatEditor"))$("#scoreFloatEditor").textContent="Modo editor: OFF";
  refreshScoreAfterEdit();
 }
 $("#scoreEditToggle").addEventListener("click",()=>{
  scoreEditorEnabled=!scoreEditorEnabled;
- $("#scoreEditToggle").textContent=scoreEditorEnabled?"Modo editor ligado":"Modo editor desligado";
+ $("#scoreEditToggle").textContent=scoreEditorEnabled?"Modo editor ligado":"Modo editor desligado";if($("#scoreFloatEditor"))$("#scoreFloatEditor").textContent=scoreEditorEnabled?"Modo editor: ON":"Modo editor: OFF";
  $("#scoreContent").classList.toggle("score-edit-on",scoreEditorEnabled);
  paintScoreKeySelection();
 });
-$("#viewScoreBtn").addEventListener("click",()=>{$("#scoreModal").classList.add("open");resetScoreEditor();});
+$("#viewScoreBtn").addEventListener("click",()=>{$("#scoreModal").classList.add("open");resetScoreEditor();requestAnimationFrame(updateScoreFloatingControls);});
 $("#scoreContent").addEventListener("click",e=>{
  if(e.target.closest(".score-lyrics"))return;
  const section=e.target.closest("[data-score-mi]");if(!section)return;
@@ -3511,8 +3730,13 @@ $("#scoreContent").addEventListener("click",e=>{
    const voice=Number(svg.querySelector("[data-score-voice]")?.dataset.scoreVoice||0);
    const index=voice*n+si;
    selectScoreKeySlot(mi,index);
-   if(isCurrentProjectDrum){selected={mi,si:index};openDrumModal(mi,index);}
-   else if(m.slots[index])openModifier(mi,index);else openNote(mi,index);
+   // PC: clique apenas seleciona a nota para edição pelo teclado.
+   // Celular/tablet de toque: mantém a escolha de acordes na tela.
+   const touchInterface=window.matchMedia('(hover: none), (pointer: coarse)').matches;
+   if(touchInterface){
+    if(isCurrentProjectDrum){selected={mi,si:index};openDrumModal(mi,index);}
+    else if(m.slots[index])openModifier(mi,index);else openNote(mi,index);
+   }
    return;
   }
  }
@@ -3574,7 +3798,7 @@ function finishLyricsDrag(){
  draggingScoreLyrics=null;
  d.el.classList.remove("is-resizing");
  if(!d.moved){if(!d.resizing)editScoreLyrics(d.mi);return;}
- if(d.resizing){measures[d.mi].scoreLyricsSize=d.finalSize||d.originalSize;}else{measures[d.mi].scoreLyricsX=d.finalX;
+ if(d.resizing){measures[d.mi].scoreLyricsSize=d.finalSize||d.originalSize;}else{measures[d.mi].scoreLyricsX=d.finalX;measures[d.mi].scoreLyricsBaseWidth=d.el.parentElement.clientWidth||800;
  measures[d.mi].scoreLyricsY=d.finalY;}
  if(typeof scheduleAutosave==="function")scheduleAutosave();
 }
@@ -3777,6 +4001,31 @@ document.addEventListener("keydown",event=>{
  const selected=modal.querySelector('[data-score-mi="'+scoreStartMeasure+'"]');
  if(selected)selected.scrollIntoView({behavior:"smooth",block:"center"});
 });
+
+// Teclas na partitura: Espaço controla reprodução sem rolar a página.
+// Home permite visitar os controles superiores sem perder o ponto de leitura.
+document.addEventListener('keydown',function(e){
+ const score=document.getElementById('scoreModal');
+ if(!score?.classList.contains('open'))return;
+ if(e.code==='Home'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+   scoreManualUntil=Date.now()+8000;
+   lastAutoScoreMeasure=-1;
+   return;
+ }
+ if(e.code!=='Space'&&e.code!=='KeyP')return;
+ if(e.ctrlKey||e.altKey||e.metaKey)return;
+ const t=e.target;
+ if(t&&(t.isContentEditable||t.closest('input,textarea,select,[contenteditable="true"],[role="textbox"]')))return;
+ e.preventDefault();
+ e.stopImmediatePropagation();
+ if(e.repeat)return;
+ // O foco de botões pode provocar rolagem automática no navegador.
+ if(t&&t.tagName==='BUTTON')t.blur();
+ if(e.code==='KeyP'){stopPlaybackCompletely();return;}
+ // Retomar o acompanhamento ao tocar por Espaço.
+ handlePlayAction('all',scoreStartMeasure);
+},true);
+
 // Atalhos globais: Espaço = Tocar/Pausar; P = Parar.
 document.addEventListener("keydown",event=>{
  if(event.repeat||event.ctrlKey||event.altKey||event.metaKey)return;
@@ -3792,8 +4041,20 @@ document.addEventListener("keydown",event=>{
   handlePlayAction("all",score&&score.classList.contains("open")?scoreStartMeasure:0);
  }else stopPlaybackCompletely();
 });
-$("#scorePlay").addEventListener("click",()=>{scoreManualUntil=0;lastAutoScoreMeasure=-1;handlePlayAction("all",scoreStartMeasure);});
+$("#scorePlay").addEventListener("click",e=>{e.currentTarget.blur();handlePlayAction("all",scoreStartMeasure);});
 $("#scoreStop").addEventListener("click",stopPlaybackCompletely);
+$("#scoreFloatPlay").addEventListener("click",e=>{e.currentTarget.blur();handlePlayAction("all",scoreStartMeasure);});
+$("#scoreFloatStop").addEventListener("click",e=>{e.currentTarget.blur();stopPlaybackCompletely();});
+$("#scoreFloatEditor").addEventListener("click",e=>{e.currentTarget.blur();$("#scoreEditToggle").click();});
+function updateScoreFloatingControls(){
+ const modal=$("#scoreModal"),bar=$("#scoreFloatingControls");
+ if(!modal.classList.contains("open")){bar.classList.remove("visible");return;}
+ const top=$("#scorePlay").getBoundingClientRect();
+ bar.classList.toggle("visible",top.bottom<0);
+}
+$("#scoreModal").addEventListener("scroll",updateScoreFloatingControls,{passive:true});
+window.addEventListener("resize",updateScoreFloatingControls,{passive:true});
+
 $("#scoreMetro").addEventListener("click",()=>{$("#metroToggle").click();});
 $("#scoreBpm").addEventListener("change",e=>{$("#bpm").value=e.target.value;$("#bpm").dispatchEvent(new Event("input"));});
 for(const [scoreId,editorId] of [["scoreVolume","volume"],["scoreMetroVolume","metroVolume"],["scoreDrumVolume","drumVolume"]])$("#"+scoreId).addEventListener("input",e=>{$("#"+editorId).value=e.target.value;$("#"+editorId).dispatchEvent(new Event("input"));});
