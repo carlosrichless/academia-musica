@@ -3201,6 +3201,7 @@ body{padding:18px 12px 40px}.wrap{width:min(980px,100%);margin:0 auto}.top{text-
 
 .score-edit-control{display:none;background:#e8f2ff;color:#075ab6;border:1px solid #9bc4f5;border-radius:5px;padding:3px 6px;font-size:12px;cursor:pointer}
 .score-edit-on .score-edit-control{display:inline-block}
+.score-edit-on .score-staff [data-score-slot]{cursor:pointer;pointer-events:all}.score-key-selected{fill:rgba(255,180,35,.3)!important;stroke:#ec8a00!important;stroke-width:2!important}
 .score-measure{min-height:155px;position:relative}
 .score-lyrics{position:relative;display:block;width:max-content;max-width:95%;white-space:pre-wrap;font-size:14px;color:#16263d;pointer-events:none;min-height:0}
 .score-lyrics:empty{display:none}
@@ -3402,6 +3403,13 @@ body{padding:18px 12px 40px}.wrap{width:min(980px,100%);margin:0 auto}.top{text-
 #scoreFloatingControls.visible{display:flex}
 #scoreFloatingControls button{white-space:nowrap;font-size:12px;padding:9px 10px}
 @media(max-width:650px){#scoreFloatingControls{bottom:6px;padding:6px;gap:5px}#scoreFloatingControls button{font-size:10px;padding:8px 7px}}
+#offlineFloatBar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:6px;padding:8px;border-radius:12px;background:#14243af2;z-index:200;box-shadow:0 5px 22px #0007;max-width:calc(100vw - 12px)}
+#offlineFloatBar.visible{display:flex}#offlineFloatBar button{font-size:11px;padding:8px;white-space:nowrap}
+#offlineChordDialog{position:fixed;inset:0;background:#0009;z-index:300;display:none;align-items:center;justify-content:center;padding:15px}#offlineChordDialog.open{display:flex}
+#offlineChordDialog .panel{background:#18253a;color:#fff;border-radius:13px;padding:18px;width:min(440px,100%);max-height:85vh;overflow:auto}
+#offlineChordDialog .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
+#offlineChordDialog button{padding:10px;border-radius:7px;border:1px solid #54708c;background:#26364e;color:white}
+#offlineChordDialog button.selected{background:#39b9ef;color:#081426}
 </style>
 </head>
 <body>
@@ -3414,7 +3422,7 @@ body{padding:18px 12px 40px}.wrap{width:min(980px,100%);margin:0 auto}.top{text-
 <div class="control" id="drumVolumeControl" style="${project.isDrumProject?'display:none':''}"><label>🥁 Vol Bateria</label><input id="drumVolume" type="range" min="0" max="2.5" step="0.05" value="${Number.isFinite(Number(project.drumVolume))?Number(project.drumVolume):1.0}"><span id="drumVolumeValue"></span></div>
 <button class="btn" id="metroBtn">♩ Metrônomo: ${project.metronomeOn===false?'OFF':'ON'}</button>
 <button class="btn primary" id="playBtn">▶ Tocar</button><button class="btn" id="scoreToggleBtn">🎼 Ver em modo partitura</button>
-<button class="btn" id="stopBtn">■ Parar</button>
+<button class="btn" id="stopBtn">■ Stop</button><button class="btn" id="offlineEditorBtn">Modo editor: OFF</button>
 <button class="btn" id="repeatAllBtn" aria-pressed="false">🔁 Repetir: OFF</button>
 <div class="status" id="status">Pronto para executar</div><div class="intensity-legend"><span><i class="legend-swatch weak"></i> Som fraco</span><span><i class="legend-swatch strong"></i> Som forte</span><span>Sem seta: nenhuma (padrão)</span><span>↓ Palhetada para baixo</span><span>↑ Palhetada para cima</span></div>
 </div>
@@ -3423,6 +3431,8 @@ body{padding:18px 12px 40px}.wrap{width:min(980px,100%);margin:0 auto}.top{text-
 <div id="measures"></div>
 <div id="offlineScore" style="display:none"></div>
 </div>
+<div id="offlineFloatBar"><button class="btn primary" id="offlineFloatPlay">▶ Play/Pausa</button><button class="btn" id="offlineFloatStop">■ Stop</button><button class="btn" id="offlineFloatEditor">Modo editor: OFF</button></div>
+<div id="offlineChordDialog"><div class="panel"><strong>Escolha o acorde</strong><div class="choices" id="offlineChordRoots"></div><strong>Tipo de acorde</strong><div class="choices" id="offlineChordQualities"></div><button id="offlineChordClose">Fechar</button></div></div>
 <div class="footer">Arquivo de projeto offline • execução local • C.Richless</div>
 </div>
 <${'script'} id="crichlessOfflineData" type="application/json">${projectJson}</${'script'}>
@@ -3436,12 +3446,12 @@ const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const METERS=[['2/4',2,4],['3/4',3,4],['4/4',4,4],['5/4',5,4],['6/4',6,4],['7/4',7,4],['2/8',2,8],['3/8',3,8],['4/8',4,8],['5/8',5,8],['6/8',6,8],['7/8',7,8],['8/8',8,8],['9/8',9,8],['12/8',12,8]];
 const DRUMS=['Bumbo','Caixa','Hi-Hat Fechado','Hi-Hat Aberto','Aro de Caixa','Prato de Ataque'];
 function getMeter(m){return METERS.find(x=>x[0]===m)||['4/4',4,4]}
-function label(ch){if(!ch)return '';if(ch.repeatPrevious)return '%';if(DRUMS.includes(ch.root)){return ({'Bumbo':'B','Caixa':'C','Hi-Hat Fechado':'H/F','Hi-Hat Aberto':'H/A','Aro de Caixa':'A/C','Prato de Ataque':'P/A'})[ch.root]||ch.root}const s=ch.quality==='minor'?'m':ch.quality==='dim'?'°':ch.quality==='sus2'?'sus2':ch.quality==='7'?'7':'';return ch.root+s+(ch.bass?'/'+ch.bass:'')}
+function label(ch){if(!ch)return '';if(ch.repeatPrevious)return '%';if(DRUMS.includes(ch.root)){return ({'Bumbo':'B','Caixa':'C','Hi-Hat Fechado':'H/F','Hi-Hat Aberto':'H/A','Aro de Caixa':'A/C','Prato de Ataque':'P/A'})[ch.root]||ch.root}const s=ch.quality==='minor'?'m':ch.quality==='dim'?'°':ch.quality==='sus2'?'sus2':ch.quality==='7'?'7':ch.quality==='maj7'?'maj7':ch.quality==='m7'?'m7':'';return ch.root+s+(ch.bass?'/'+ch.bass:'')}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 function scoreMarkup(project){
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const chord=ch=>{if(!ch)return '';if(ch.repeatPrevious)return '%';return (ch.root||'')+(ch.quality==='minor'?'m':ch.quality==='dim'?'°':ch.quality==='sus2'?'sus2':ch.quality==='7'?'7':'')+(ch.bass?'/'+ch.bass:'');};
+ const chord=ch=>{if(!ch)return '';if(ch.repeatPrevious)return '%';return (ch.root||'')+(ch.quality==='minor'?'m':ch.quality==='dim'?'°':ch.quality==='sus2'?'sus2':ch.quality==='7'?'7':ch.quality==='maj7'?'maj7':ch.quality==='m7'?'m7':'')+(ch.bass?'/'+ch.bass:'');};
  const drums={'Bumbo':'B','Caixa':'C','Hi-Hat Fechado':'HF','Hi-Hat Aberto':'HA','Aro de Caixa':'AC','Prato de Ataque':'PA'};
  function svgMeasure(m,voice,isDrum){
   const meter=String(m.meter||'4/4').split('/').map(Number),beats=meter[0]||4,den=meter[1]||4,sub=Math.max(1,Math.round(Number(m.subdivision)||1)),n=beats*sub;
@@ -3504,7 +3514,26 @@ function scoreMarkup(project){
 }
 
 
-let scoreShowing=false;
+let scoreShowing=false, offlineEditor=false, offlineSelectedSlot=null;
+const offlineTouch=()=>window.matchMedia('(pointer:coarse)').matches||window.matchMedia('(max-width:700px)').matches;
+function refreshOfflineScore(){if(scoreShowing){$('offlineScore').innerHTML=scoreMarkup(project);$('offlineScore').classList.toggle('score-edit-on',offlineEditor);if(offlineSelectedSlot){const [mi,si]=offlineSelectedSlot;const slot=$('offlineScore').querySelector('[data-score-mi="'+mi+'"] [data-score-slot="'+si+'"]');if(slot)slot.classList.add('score-key-selected');}}}
+function offlineEditorToggle(){offlineEditor=!offlineEditor;$('offlineEditorBtn').textContent='Modo editor: '+(offlineEditor?'ON':'OFF');$('offlineFloatEditor').textContent=$('offlineEditorBtn').textContent;refreshOfflineScore();}
+function offlineSetChord(root,quality){if(!offlineSelectedSlot)return;const [mi,si]=offlineSelectedSlot,m=measures[mi];if(!m)return;const old=m.slots[si]||{};m.slots[si]={...old,root,quality,bass:old.bass||''};refreshOfflineScore();render();}
+function offlineOpenChordDialog(){const d=$('offlineChordDialog');d.classList.add('open');const [mi,si]=offlineSelectedSlot,old=measures[mi]?.slots?.[si]||{};
+$('offlineChordRoots').innerHTML=NOTES.map(n=>'<button type="button" data-root="'+n+'"'+(old.root===n?' class="selected"':'')+'>'+n+'</button>').join('');
+$('offlineChordQualities').innerHTML=[['major','Maior'],['minor','Menor'],['7','Sétima (7)'],['maj7','Maior com 7M'],['m7','Menor com 7'],['dim','Diminuto'],['sus2','Sus2']].map(q=>'<button type="button" data-quality="'+q[0]+'"'+(old.quality===q[0]?' class="selected"':'')+'>'+q[1]+'</button>').join('');}
+$('offlineChordRoots').addEventListener('click',e=>{const b=e.target.closest('[data-root]');if(!b)return;const [mi,si]=offlineSelectedSlot,old=measures[mi]?.slots?.[si]||{};offlineSetChord(b.dataset.root,old.quality||'major');offlineOpenChordDialog();});
+$('offlineChordQualities').addEventListener('click',e=>{const b=e.target.closest('[data-quality]');if(!b)return;const [mi,si]=offlineSelectedSlot,old=measures[mi]?.slots?.[si]||{};offlineSetChord(old.root||'C',b.dataset.quality);$('offlineChordDialog').classList.remove('open');});
+$('offlineChordClose').onclick=()=>$('offlineChordDialog').classList.remove('open');
+$('offlineChordDialog').addEventListener('click',e=>{if(e.target.id==='offlineChordDialog')e.currentTarget.classList.remove('open')});
+$('offlineScore').addEventListener('click',e=>{if(!offlineEditor)return;const slot=e.target.closest('[data-score-slot]');if(!slot)return;const section=slot.closest('[data-score-mi]');offlineSelectedSlot=[Number(section.dataset.scoreMi),Number(slot.dataset.scoreSlot)];refreshOfflineScore();if(offlineTouch())offlineOpenChordDialog();});
+$('offlineEditorBtn').onclick=offlineEditorToggle;
+$('offlineFloatEditor').onclick=offlineEditorToggle;
+$('offlineFloatPlay').onclick=()=>play();$('offlineFloatStop').onclick=()=>stop();
+function offlineFloatUpdate(){const top=$('playBtn').getBoundingClientRect();$('offlineFloatBar').classList.toggle('visible',scoreShowing&&top.bottom<0);}
+window.addEventListener('scroll',offlineFloatUpdate,{passive:true});window.addEventListener('resize',offlineFloatUpdate,{passive:true});
+document.addEventListener('keydown',e=>{if(!scoreShowing||!offlineEditor||offlineTouch()||!offlineSelectedSlot||$('offlineChordDialog').classList.contains('open'))return;const t=e.target;if(t?.closest('input,textarea,select,[contenteditable="true"]'))return;const key=e.key.toUpperCase();if(!/^[A-G]$/.test(key))return;e.preventDefault();const [mi,si]=offlineSelectedSlot,old=measures[mi]?.slots?.[si]||{};offlineSetChord(key,old.quality||'major');},true);
+
 let offlineManualUntil=0;
 let offlineAutoScrollUntil=0;
 function suspendOfflineFollow(){offlineManualUntil=Date.now()+8000;}
@@ -3546,7 +3575,7 @@ function updateOfflineScoreCursor(mi=-1,si=-1){
  });
 }
 
-$('scoreToggleBtn').addEventListener('click',()=>{offlineManualUntil=0;scoreShowing=!scoreShowing;$('measures').style.display=scoreShowing?'none':'';$('offlineScore').style.display=scoreShowing?'block':'none';$('offlineScore').innerHTML=scoreShowing?scoreMarkup(project):'';updateOfflineScoreCursor();$('scoreToggleBtn').textContent=scoreShowing?'← Voltar à visualização normal':'🎼 Ver em modo partitura';});
+$('scoreToggleBtn').addEventListener('click',()=>{offlineManualUntil=0;scoreShowing=!scoreShowing;$('measures').style.display=scoreShowing?'none':'';$('offlineScore').style.display=scoreShowing?'block':'none';$('offlineScore').innerHTML=scoreShowing?scoreMarkup(project):'';updateOfflineScoreCursor();$('scoreToggleBtn').textContent=scoreShowing?'← Voltar à visualização normal':'🎼 Ver em modo partitura';$('offlineScore').classList.toggle('score-edit-on',offlineEditor);offlineFloatUpdate();});
 function slotCount(m){return getMeter(m.meter)[1]*(m.subdivision||1)}
 function render(activeMi=-1,activeSi=-1){updateOfflineScoreCursor(activeMi,activeSi);$('measures').innerHTML=measures.map((m,mi)=>{const rit=(m.ritornelo!==null&&m.ritornelo!==undefined&&m.ritornelo>=0&&m.ritornelo<mi)?' ↩('+ (m.ritornelo+1) +')':'';let html='<div class="measure '+(mi===activeMi?'playing ':'')+(mi===selectedStartMeasure?'start-selected':'')+'"><div class="measure-top"><div class="measure-title">Comp. '+(mi+1)+' • '+esc(m.meter||'4/4')+rit+'</div><div class="annotation">'+esc(m.textAnnotation||'')+'</div>'+'<button type="button" class="btn start-here '+(mi===selectedStartMeasure?'selected':'')+'" data-start-measure="'+mi+'" title="Começar a reprodução neste compasso">▶ A partir daqui</button></div>';
 if(project.isDrumProject){const n=getMeter(m.meter)[1]*(m.subdivision||1);for(let v=0;v<3;v++){html+='<div class="drum-row"><div class="drum-label">Voz '+(v+1)+'</div><div class="slots">';for(let si=0;si<n;si++){const idx=v*n+si,ch=m.slots?.[idx],a=mi===activeMi&&si===activeSi;html+='<div class="slot '+(ch?'filled':'')+' '+(a?'active-slot':'')+(ch&&ch.intensity==='weak'?' intensity-weak':'')+(ch&&ch.intensity==='strong'?' intensity-strong':'')+'">'+esc(label(ch))+(ch&&ch.strumDirection==='up'?' ↑':ch&&ch.strumDirection==='down'?' ↓':'')+'</div>'}html+='</div></div>'}}
@@ -3554,7 +3583,7 @@ else{html+='<div class="slots">';for(let si=0;si<slotCount(m);si++){const ch=m.s
 let ctx=null,master=null,buffers={},guitar=null,playing=false,run=0,paused=false,resolvePause=null,metro=project.metronomeOn!==false,repeatAll=false,selectedStartMeasure=0;
 function effectiveOfflineDrum(m){return (project.globalDrumByMeter||{})[m.meter]||(!project.globalDrumByMeter?m.drumDemo:null)||null}
 function ensure(){if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});master=ctx.createGain();master.connect(ctx.destination)}master.gain.setTargetAtTime(Number($('volume').value)||1,ctx.currentTime,.01);if(ctx.state==='suspended')ctx.resume()}
-function update(){ $('volumeValue').textContent=Math.round(Number($('volume').value)*100)+'%';$('metroVolumeValue').textContent=Math.round(Number($('metroVolume').value)*100)+'%';if($('drumVolume'))$('drumVolumeValue').textContent=Math.round(Number($('drumVolume').value)*100)+'%';$('metroBtn').textContent='♩ Metrônomo: '+(metro?'ON':'OFF');$('playBtn').textContent=playing&&!paused?'⏸ Pausa':'▶ Tocar';$('repeatAllBtn').textContent='🔁 Repetir: '+(repeatAll?'ON':'OFF');$('repeatAllBtn').classList.toggle('active',repeatAll);$('repeatAllBtn').setAttribute('aria-pressed',String(repeatAll));$('meta').textContent='BPM: '+getBpm()+' • '+(project.isDrumProject?'Bateria':'Cordas')}
+function update(){ $('volumeValue').textContent=Math.round(Number($('volume').value)*100)+'%';$('metroVolumeValue').textContent=Math.round(Number($('metroVolume').value)*100)+'%';if($('drumVolume'))$('drumVolumeValue').textContent=Math.round(Number($('drumVolume').value)*100)+'%';$('metroBtn').textContent='♩ Metrônomo: '+(metro?'ON':'OFF');$('playBtn').textContent=playing&&!paused?'⏸ Play/Pausa':'▶ Play/Pausa';$('offlineFloatPlay').textContent=$('playBtn').textContent;$('repeatAllBtn').textContent='🔁 Repetir: '+(repeatAll?'ON':'OFF');$('repeatAllBtn').classList.toggle('active',repeatAll);$('repeatAllBtn').setAttribute('aria-pressed',String(repeatAll));$('meta').textContent='BPM: '+getBpm()+' • '+(project.isDrumProject?'Bateria':'Cordas')}
 function getBpm(){return Math.max(30,Math.min(240,parseInt($('bpm').value)||90))}
 function dur(m){const [,n,d]=getMeter(m.meter);return 60/getBpm()*(4/d)/(m.subdivision||1)}
 function tick(t,accent){if(!metro)return;const vol=Number($('metroVolume').value)||0;if(vol<=0)return;const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=accent?1300:900;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime((accent?.055:.035)*vol,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.045);o.connect(g);g.connect(master);o.start(t);o.stop(t+.055)}
@@ -3569,10 +3598,10 @@ async function waitUntil(deadline){while(true){const left=deadline-performance.n
 function offlineCountInView(n,beats){let el=document.getElementById('offlineCountIn');if(!el){el=document.createElement('div');el.id='offlineCountIn';el.style.cssText='position:fixed;inset:0;z-index:99999;background:#071226ad;display:flex;align-items:center;justify-content:center;pointer-events:none';el.innerHTML='<div style="padding:24px 50px;text-align:center;background:#14233d;border:2px solid #36c7ff;border-radius:20px;color:white"><div>Preparar • <span id="offlineCountBeats"></span> tempos</div><strong id="offlineCountNumber" style="font-size:100px;color:#ffd84d"></strong></div>';document.body.appendChild(el);}el.style.display='flex';document.getElementById('offlineCountBeats').textContent=beats;document.getElementById('offlineCountNumber').textContent=n;}
 function offlineCountInHide(){const el=document.getElementById('offlineCountIn');if(el)el.style.display='none';}
 async function offlineCountIn(m,id){const meter=getMeter(m.meter),beats=meter[1],den=meter[2],ms=60000/getBpm()*4/den;for(let i=0;i<beats;i++){if(run!==id||!playing){offlineCountInHide();return false;}while(paused&&playing&&run===id)await waitResume();if(run!==id||!playing){offlineCountInHide();return false;}offlineCountInView(i+1,beats);const start=performance.now();tick(ctx.currentTime+.02,i===0);await waitUntil(start+ms);}offlineCountInHide();return playing&&run===id;}
-async function play(){ensure();await ctx.resume();await decodeAll();if(playing&&!paused){paused=true;update();return}if(paused){resumeOfflineScoreFollow();paused=false;if(resolvePause){const r=resolvePause;resolvePause=null;r()}update();return}playing=true;paused=false;const my=++run;const ritorneloCounters={};let mi=Math.max(0,Math.min(measures.length-1,selectedStartMeasure));update();if(measures[mi]&&!(await offlineCountIn(measures[mi],my)))return;while(playing&&run===my){while(mi<measures.length&&playing&&run===my){const m=measures[mi],reps=Math.max(1,m.repeats||1),chordSlots=getMeter(m.meter)[1]*(m.subdivision||1),drumSlots=(!project.isDrumProject&&effectiveOfflineDrum(m))?getMeter(effectiveOfflineDrum(m).meter||m.meter)[1]*(effectiveOfflineDrum(m).subdivision||1):0,n=Math.max(chordSlots,drumSlots),stepMs=dur(m)*1000*chordSlots/n;for(let rep=0;rep<reps&&playing&&run===my;rep++){for(let si=0;si<n&&playing&&run===my;si++){while(paused&&playing&&run===my)await waitResume();if(!playing||run!==my)break;const stepStartedAt=performance.now();const t=ctx.currentTime+.03;const chordSi=Math.floor(si*chordSlots/n);render(mi,chordSi);const previousChordSi=si===0?-1:Math.floor((si-1)*chordSlots/n);if(metronomeSafe()&&(si===0||Math.floor(si*getMeter(m.meter)[1]/n)!==Math.floor((si-1)*getMeter(m.meter)[1]/n)))tick(t,si===0);if(project.isDrumProject){const per=chordSlots;{const ds=Math.floor(si*per/n),previous=si===0?-1:Math.floor((si-1)*per/n);if(ds!==previous){for(let v=0;v<3;v++){const ch=m.slots?.[v*per+ds];if(ch)drum(ch.root,t)}}}}else{{const previousChord=si===0?-1:Math.floor((si-1)*chordSlots/n);if(chordSi!==previousChord&&m.slots?.[chordSi])chord(m.slots[chordSi],t)}if(effectiveOfflineDrum(m)&&drumSlots){const ds=Math.floor(si*drumSlots/n),previous=si===0?-1:Math.floor((si-1)*drumSlots/n);if(ds!==previous){for(let v=0;v<3;v++){const ch=effectiveOfflineDrum(m).slots?.[v*drumSlots+ds];if(ch)drum(ch.root,t,true)}}}}await waitUntil(stepStartedAt+stepMs)}}if(!playing||run!==my)break;const target=m.ritornelo;if(target!==null&&target!==undefined&&target>=0&&target<=mi){const maxReturns=Math.max(1,m.ritorneloRepeats||1);const used=ritorneloCounters[mi]||0;if(used<maxReturns){ritorneloCounters[mi]=used+1;mi=target;continue;}}mi++;}if(!playing||run!==my)break;if(repeatAll){mi=Math.max(0,Math.min(measures.length-1,selectedStartMeasure));for(const k of Object.keys(ritorneloCounters))delete ritorneloCounters[k];}else break;}if(run===my)stop()}
+async function play(){if(playing&&!paused){paused=true;update();return}if(paused){resumeOfflineScoreFollow();paused=false;if(resolvePause){const r=resolvePause;resolvePause=null;r()}update();return}ensure();await ctx.resume();await decodeAll();playing=true;paused=false;const my=++run;const ritorneloCounters={};let mi=Math.max(0,Math.min(measures.length-1,selectedStartMeasure));update();if(measures[mi]&&!(await offlineCountIn(measures[mi],my)))return;while(playing&&run===my){while(mi<measures.length&&playing&&run===my){const m=measures[mi],reps=Math.max(1,m.repeats||1),chordSlots=getMeter(m.meter)[1]*(m.subdivision||1),drumSlots=(!project.isDrumProject&&effectiveOfflineDrum(m))?getMeter(effectiveOfflineDrum(m).meter||m.meter)[1]*(effectiveOfflineDrum(m).subdivision||1):0,n=Math.max(chordSlots,drumSlots),stepMs=dur(m)*1000*chordSlots/n;for(let rep=0;rep<reps&&playing&&run===my;rep++){for(let si=0;si<n&&playing&&run===my;si++){while(paused&&playing&&run===my)await waitResume();if(!playing||run!==my)break;const stepStartedAt=performance.now();const t=ctx.currentTime+.03;const chordSi=Math.floor(si*chordSlots/n);render(mi,chordSi);const previousChordSi=si===0?-1:Math.floor((si-1)*chordSlots/n);if(metronomeSafe()&&(si===0||Math.floor(si*getMeter(m.meter)[1]/n)!==Math.floor((si-1)*getMeter(m.meter)[1]/n)))tick(t,si===0);if(project.isDrumProject){const per=chordSlots;{const ds=Math.floor(si*per/n),previous=si===0?-1:Math.floor((si-1)*per/n);if(ds!==previous){for(let v=0;v<3;v++){const ch=m.slots?.[v*per+ds];if(ch)drum(ch.root,t)}}}}else{{const previousChord=si===0?-1:Math.floor((si-1)*chordSlots/n);if(chordSi!==previousChord&&m.slots?.[chordSi])chord(m.slots[chordSi],t)}if(effectiveOfflineDrum(m)&&drumSlots){const ds=Math.floor(si*drumSlots/n),previous=si===0?-1:Math.floor((si-1)*drumSlots/n);if(ds!==previous){for(let v=0;v<3;v++){const ch=effectiveOfflineDrum(m).slots?.[v*drumSlots+ds];if(ch)drum(ch.root,t,true)}}}}await waitUntil(stepStartedAt+stepMs)}}if(!playing||run!==my)break;const target=m.ritornelo;if(target!==null&&target!==undefined&&target>=0&&target<=mi){const maxReturns=Math.max(1,m.ritorneloRepeats||1);const used=ritorneloCounters[mi]||0;if(used<maxReturns){ritorneloCounters[mi]=used+1;mi=target;continue;}}mi++;}if(!playing||run!==my)break;if(repeatAll){mi=Math.max(0,Math.min(measures.length-1,selectedStartMeasure));for(const k of Object.keys(ritorneloCounters))delete ritorneloCounters[k];}else break;}if(run===my)stop()}
 function metronomeSafe(){return metro}
 function stop(){offlineCountInHide();run++;playing=false;paused=false;if(resolvePause){const r=resolvePause;resolvePause=null;r()}render();update()}
-$('offlineScore').addEventListener('click',e=>{const section=e.target.closest('[data-score-mi]');if(!section)return;if(playing)stop();selectedStartMeasure=Number(section.dataset.scoreMi);updateOfflineScoreCursor();$('status').textContent='A reprodução começará no compasso '+(selectedStartMeasure+1)+'.';});
+$('offlineScore').addEventListener('click',e=>{const section=e.target.closest('[data-score-mi]');if(!section||offlineEditor&&e.target.closest('[data-score-slot]'))return;if(playing)stop();selectedStartMeasure=Number(section.dataset.scoreMi);updateOfflineScoreCursor();$('status').textContent='A reprodução começará no compasso '+(selectedStartMeasure+1)+'.';});
 $('measures').addEventListener('click',e=>{const rem=e.target.closest('[data-remove-demo]');if(rem){const ix=Number(rem.dataset.removeDemo);if(measures[ix]){measures[ix].drumDemo=null;render();}return;}const b=e.target.closest('[data-start-measure]');if(!b)return;if(playing)stop();selectedStartMeasure=Math.max(0,Math.min(measures.length-1,Number(b.dataset.startMeasure)||0));render();$('status').textContent='A reprodução começará no compasso '+(selectedStartMeasure+1)+'.';});document.addEventListener('keydown',e=>{
  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
  const t=e.target;
@@ -3587,7 +3616,7 @@ $('measures').addEventListener('click',e=>{const rem=e.target.closest('[data-rem
   $('status').textContent='A reprodução começará no compasso '+(selectedStartMeasure+1)+'.';
   return;
  }
- if(e.code==='Space'){e.preventDefault();if(!playing)offlineManualUntil=0;play();}
+ if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(!playing)offlineManualUntil=0;play();}
  else if(e.code==='KeyP'){e.preventDefault();stop();}
 });
 $('playBtn').onclick=play;$('stopBtn').onclick=stop;$('repeatAllBtn').onclick=()=>{repeatAll=!repeatAll;update()};$('metroBtn').onclick=()=>{metro=!metro;update()};$('volume').oninput=update;$('metroVolume').oninput=update;if($('drumVolume'))$('drumVolume').oninput=update;$('bpm').oninput=update;render();update();
