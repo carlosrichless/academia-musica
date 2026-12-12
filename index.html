@@ -424,14 +424,14 @@
             <h2>🎵 Academia de Música</h2>
 
             <p>
-                Digite a senha de acesso ao site:
+                Digite seu código de matrícula:
             </p>
 
             <input
                 type="password"
                 id="senhaSiteInput"
                 class="login-input"
-                placeholder="Senha..."
+                placeholder="Matrícula..."
             >
 
             <button
@@ -445,7 +445,7 @@
                 id="erroSenhaSite"
                 class="erro-msg"
             >
-                Senha incorreta!
+                Matrícula não autorizada.
             </div>
 
         </div>
@@ -656,79 +656,128 @@
 
 
         /* =========================================
-           SENHA DO SITE
+           AUTENTICAÇÃO POR MATRÍCULA
            ========================================= */
 
-        async function verificarSenhaSite() {
+        const URL_VALIDACAO_MATRICULA =
+            "https://script.google.com/macros/s/AKfycbxs9e-s_DGfUCR2wGhkdnSS4jzVxU-st4ifRIYgBWNY7jcGIkyAm4xVOLfHOimO6GlI/exec";
+
+        let validacaoMatriculaEmAndamento = false;
+
+        async function consultarMatricula(codigo) {
+
+            // Envia o código nos nomes usuais do parâmetro para manter
+            // compatibilidade com o doGet já implantado.
+            const parametros = new URLSearchParams({
+                codigo: codigo,
+                matricula: codigo,
+                accessCode: codigo,
+                senha: codigo
+            });
+
+            const resposta = await fetch(
+                URL_VALIDACAO_MATRICULA + "?" + parametros.toString() + "&_=" + Date.now(),
+                { method: "GET", cache: "no-store", redirect: "follow" }
+            );
+
+            if (!resposta.ok) {
+                throw new Error("Não foi possível consultar a matrícula.");
+            }
+
+            return await resposta.json();
+
+        }
+
+
+        function mostrarLoginNovamente(mensagem) {
+
+            sessionStorage.removeItem("siteAutorizado");
+            sessionStorage.removeItem("versaoSenhaSite");
+            sessionStorage.removeItem("matriculaAutorizada");
+            sessionStorage.removeItem("nomeAlunoAutorizado");
+
+            document.getElementById("conteudoSite").style.display = "none";
+            document.getElementById("telaLoginGeral").style.display = "flex";
+
+            const erro = document.getElementById("erroSenhaSite");
+            erro.textContent = mensagem || "Matrícula não autorizada. Verifique seu código.";
+            erro.style.display = "block";
+
+        }
+
+
+        async function verificarSenhaSite(codigoSalvo = null) {
+
+            if (validacaoMatriculaEmAndamento) return;
+            validacaoMatriculaEmAndamento = true;
+
+            const campo = document.getElementById("senhaSiteInput");
+            const codigo = String(codigoSalvo || campo.value || "").trim();
+            const erro = document.getElementById("erroSenhaSite");
+
+            erro.style.display = "none";
+
+            if (!codigo) {
+                erro.textContent = "Digite seu código de matrícula.";
+                erro.style.display = "block";
+                validacaoMatriculaEmAndamento = false;
+                return;
+            }
 
             try {
 
-                let docRef =
-                    await window.firestore.getDoc(
-                        window.firestore.doc(
-                            window.db,
-                            "configuracoes",
-                            "sistema"
-                        )
-                    );
+                const resultado = await consultarMatricula(codigo);
 
-                let dados =
-                    docRef.exists()
-                        ? docRef.data()
-                        : {};
+                if (resultado && (resultado.autorizado === true || String(resultado.autorizado).toLowerCase() === "true")) {
 
-                let senhaGeral =
-                    dados.senha_site_geral || "123456";
+                    const jaEstavaAutorizado =
+                        sessionStorage.getItem("siteAutorizado") === "true" &&
+                        document.getElementById("conteudoSite").style.display === "block";
 
-                let versaoAtual =
-                    String(
-                        dados.versao_senha_site || 1
-                    );
+                    sessionStorage.setItem("siteAutorizado", "true");
+                    sessionStorage.setItem("matriculaAutorizada", codigo);
 
-                if (
-                    document.getElementById(
-                        'senhaSiteInput'
-                    ).value === senhaGeral
-                ) {
+                    if (resultado.nome) {
+                        sessionStorage.setItem("nomeAlunoAutorizado", resultado.nome);
+                    }
 
-                    sessionStorage.setItem(
-                        "siteAutorizado",
-                        "true"
-                    );
+                    document.getElementById("telaLoginGeral").style.display = "none";
+                    document.getElementById("conteudoSite").style.display = "block";
 
-                    sessionStorage.setItem(
-                        "versaoSenhaSite",
-                        versaoAtual
-                    );
-
-                    document.getElementById(
-                        'telaLoginGeral'
-                    ).style.display = 'none';
-
-                    document.getElementById(
-                        'conteudoSite'
-                    ).style.display = 'block';
-
-                    inicializarSite();
+                    if (!jaEstavaAutorizado) {
+                        inicializarSite();
+                    }
 
                 } else {
 
-                    document.getElementById(
-                        'erroSenhaSite'
-                    ).style.display = 'block';
+                    const mensagem =
+                        resultado && resultado.motivo
+                            ? String(resultado.motivo)
+                            : "Matrícula não autorizada ou inativa.";
+
+                    if (codigoSalvo) {
+                        mostrarLoginNovamente(mensagem);
+                    } else {
+                        erro.textContent = mensagem;
+                        erro.style.display = "block";
+                    }
 
                 }
 
-            } catch (erro) {
+            } catch (erroConsulta) {
 
-                console.error(
-                    "Erro ao verificar senha do site:",
-                    erro
-                );
+                console.error("Erro ao validar matrícula:", erroConsulta);
 
-                alert(
-                    "Erro ao conectar com a nuvem."
-                );
+                if (codigoSalvo) {
+                    mostrarLoginNovamente("Não foi possível confirmar sua matrícula. Conecte-se à internet e entre novamente.");
+                } else {
+                    erro.textContent = "Não foi possível consultar sua matrícula. Verifique a conexão e tente novamente.";
+                    erro.style.display = "block";
+                }
+
+            } finally {
+
+                validacaoMatriculaEmAndamento = false;
 
             }
 
@@ -736,114 +785,66 @@
 
 
         /* =========================================
-           VERIFICAR AUTORIZAÇÃO AO ABRIR / RECARREGAR
+           VALIDAR MATRÍCULA AO ABRIR / RECARREGAR
            ========================================= */
 
-        window.addEventListener(
-            "DOMContentLoaded",
-            async function() {
+        window.addEventListener("DOMContentLoaded", async function() {
 
-                const conteudo =
-                    document.getElementById(
-                        'conteudoSite'
-                    );
+            const conteudo = document.getElementById("conteudoSite");
+            const login = document.getElementById("telaLoginGeral");
+            const autorizado = sessionStorage.getItem("siteAutorizado");
+            const codigoSalvo = sessionStorage.getItem("matriculaAutorizada");
 
-                const login =
-                    document.getElementById(
-                        'telaLoginGeral'
-                    );
+            conteudo.style.display = "none";
+            login.style.display = "flex";
 
-                let autorizado =
-                    sessionStorage.getItem(
-                        "siteAutorizado"
-                    );
-
-                let versaoSalva =
-                    sessionStorage.getItem(
-                        "versaoSenhaSite"
-                    );
-
-                try {
-
-                    let docRef =
-                        await window.firestore.getDoc(
-                            window.firestore.doc(
-                                window.db,
-                                "configuracoes",
-                                "sistema"
-                            )
-                        );
-
-                    let dados =
-                        docRef.exists()
-                            ? docRef.data()
-                            : {};
-
-                    let versaoAtual =
-                        dados.versao_senha_site || 1;
-
-                    if (
-                        autorizado === "true" &&
-                        String(versaoSalva) === String(versaoAtual)
-                    ) {
-
-                        login.style.display = "none";
-
-                        conteudo.style.display = "block";
-
-                        inicializarSite();
-
-                    } else {
-
-                        sessionStorage.removeItem(
-                            "siteAutorizado"
-                        );
-
-                        sessionStorage.removeItem(
-                            "versaoSenhaSite"
-                        );
-
-                        login.style.display = "flex";
-
-                        conteudo.style.display = "none";
-
-                    }
-
-                } catch(erro) {
-
-                    console.error(
-                        "Erro ao validar sessão:",
-                        erro
-                    );
-
-                    login.style.display = "flex";
-
-                    conteudo.style.display = "none";
-
-                }
-
+            if (autorizado === "true" && codigoSalvo) {
+                await verificarSenhaSite(codigoSalvo);
+            } else {
+                sessionStorage.removeItem("siteAutorizado");
+                sessionStorage.removeItem("matriculaAutorizada");
+                sessionStorage.removeItem("nomeAlunoAutorizado");
             }
-        );
+
+        });
 
 
         /* =========================================
-           ENTER NA SENHA
+           REVALIDAR PERIODICAMENTE E AO VOLTAR À ABA
            ========================================= */
 
-        document
-            .getElementById('senhaSiteInput')
-            .addEventListener(
-                "keypress",
-                function(event) {
+        async function revalidarMatriculaAtual() {
 
-                    if (event.key === "Enter") {
+            const codigo = sessionStorage.getItem("matriculaAutorizada");
 
-                        verificarSenhaSite();
+            if (
+                sessionStorage.getItem("siteAutorizado") === "true" &&
+                codigo &&
+                document.visibilityState === "visible"
+            ) {
+                await verificarSenhaSite(codigo);
+            }
 
-                    }
+        }
 
-                }
-            );
+        setInterval(revalidarMatriculaAtual, 5 * 60 * 1000);
+
+        document.addEventListener("visibilitychange", function() {
+            if (document.visibilityState === "visible") {
+                revalidarMatriculaAtual();
+            }
+        });
+
+
+        /* =========================================
+           ENTER NO CÓDIGO DE MATRÍCULA
+           ========================================= */
+
+        document.getElementById("senhaSiteInput").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                verificarSenhaSite();
+            }
+        });
 
 
         /* =========================================
