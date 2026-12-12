@@ -788,23 +788,20 @@
            VALIDAR MATRÍCULA AO ABRIR / RECARREGAR
            ========================================= */
 
-        window.addEventListener("DOMContentLoaded", async function() {
+        window.addEventListener("DOMContentLoaded", function() {
 
             const conteudo = document.getElementById("conteudoSite");
             const login = document.getElementById("telaLoginGeral");
-            const autorizado = sessionStorage.getItem("siteAutorizado");
-            const codigoSalvo = sessionStorage.getItem("matriculaAutorizada");
+
+            // Cada carregamento exige uma nova autenticação.
+            // Não restaura automaticamente a matrícula da sessão anterior.
+            sessionStorage.removeItem("siteAutorizado");
+            sessionStorage.removeItem("versaoSenhaSite");
+            sessionStorage.removeItem("matriculaAutorizada");
+            sessionStorage.removeItem("nomeAlunoAutorizado");
 
             conteudo.style.display = "none";
             login.style.display = "flex";
-
-            if (autorizado === "true" && codigoSalvo) {
-                await verificarSenhaSite(codigoSalvo);
-            } else {
-                sessionStorage.removeItem("siteAutorizado");
-                sessionStorage.removeItem("matriculaAutorizada");
-                sessionStorage.removeItem("nomeAlunoAutorizado");
-            }
 
         });
 
